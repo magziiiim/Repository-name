@@ -1,43 +1,16 @@
-import sys
-import os
+from fastapi import FastAPI
+from .db.db import init_db
+from .api import books, categories
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+app = FastAPI(
+    title="Книжный API на FastAPI",
+    description="API для управления каталогом книг и категорий.",
+    version="1.0.0"
+)
 
-from app.db.db import SessionLocal
-from app.db.crud import get_categories, get_all_books
+app.include_router(categories.router)
+app.include_router(books.router)
 
-def main():
-    db = SessionLocal()
-    
-    try:
-        categories = get_categories(db)
-        print("\n═══════════")
-        print(" КАТЕГОРИИ ")
-        print("═══════════")
-        if categories:
-            for cat in categories:
-                print(f"ID: {cat.id} | Название: {cat.title}")
-        else:
-            print("Категории не найдены.")
-        books = get_all_books(db)
-        print("\n═══════")
-        print(" КНИГИ ")
-        print("═══════")
-        if books:
-            for book in books:
-                print(f"ID: {book.id} | Название: {book.title[:30]}... | Цена: {book.price} | Категория ID: {book.category_id}")
-        else:
-            print("Книги не найдены.")
-        print("\n═════════════════════")
-        print(" КНИГИ ПО КАТЕГОРИЯМ ")
-        print("═════════════════════")
-        for cat in categories:
-            print(f"\nКатегория: {cat.title}")
-            for book in cat.books:
-                 print(f"  -> {book.title} (Цена: {book.price})")
-    except Exception as e:
-        print(f"\nПроизошла КРИТИЧЕСКАЯ ошибка при чтении БД: {e}")
-    finally:
-        db.close()
-if __name__ == "__main__":
-    main()
+@app.get("/health", tags=["System"])
+def health_check():
+    return {"status": "ok"}
